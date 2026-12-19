@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+
+# Next.js
+.next/
+out/
+.open-next/
+
+# Environment & Secrets
+.env
+.env*.local
+.dev.vars
+
+# Wrangler / Local D1
+.wrangler/
+
+# OS & Logs
+.DS_Store
+Thumbs.db
+*.log

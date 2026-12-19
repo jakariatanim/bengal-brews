@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+:root {
+  --bg-page: #ECF0F1;
+  --bg-surface: #FFFFFF;
+  --brand-primary: #152238;
+  --text-primary: #152238;
+  --text-muted: #4A5568;
+}
+
+body {
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  font-family: var(--font-inter), sans-serif;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-lora), serif;
+}
