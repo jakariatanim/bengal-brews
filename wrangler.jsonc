@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "bengal-brews",
+  "name": "bengalbrews",
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
@@ -12,7 +12,7 @@
     {
       "binding": "DB",
       "database_name": "bengal-brews-db",
-      "database_id": "local-dev-placeholder",
+      "database_id": "0483d63a-6353-4bdf-8592-64ba7df5c56a",
       "migrations_dir": "migrations"
     }
   ]
