@@ -60,6 +60,38 @@ export const GALLERY_IMAGES = [
     src: "/images/gallery/interior.jpg",
     alt: "Spacious and inviting cafe interior at Bengal Brews",
   },
+  {
+    src: "/images/gallery/hero.jpeg",
+    alt: "Freshly brewed latte and golden croissant at Bengal Brews",
+  },
+  {
+    src: "/images/gallery/visit-cafe.jpeg",
+    alt: "Cozy corner and seating area at Bengal Brews, Uttara",
+  },
+  {
+    src: "/images/menu/07-croissant.jpg",
+    alt: "Flaky and buttery freshly baked croissant",
+  },
+  {
+    src: "/images/menu/08-blueberry-muffin.jpg",
+    alt: "Blueberry muffin bursting with fresh berries",
+  },
+  {
+    src: "/images/menu/09-cinnamon-roll.jpg",
+    alt: "Sweet and gooey cinnamon roll with glaze",
+  },
+  {
+    src: "/images/menu/10-chocolate-chip-cookie.jpg",
+    alt: "Classic freshly baked chocolate chip cookie",
+  },
+  {
+    src: "/images/menu/11-scone.jpg",
+    alt: "Warm golden scone served fresh from our bakery",
+  },
+  {
+    src: "/images/menu/12-danish-pastry.jpg",
+    alt: "Fruity and sweet homemade Danish pastry",
+  },
 ];
 
 export const TEAM_MEMBERS = [

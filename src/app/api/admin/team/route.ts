@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getDb } from "@/lib/db";
+import { executeSql, queryAll } from "@/lib/d1Adapter";
 import { getCurrentAdminUser, hasPermission } from "@/lib/adminAuth";
 
 export async function GET() {
@@ -9,10 +9,9 @@ export async function GET() {
     return NextResponse.json({ ok: false, error: "Forbidden" }, { status: 403 });
   }
 
-  const db = getDb();
-  const items = db
-    .prepare("SELECT id, name, role, image, bio, created_at FROM team_members ORDER BY id ASC")
-    .all();
+  const items = await queryAll(
+    "SELECT id, name, role, image, bio, created_at FROM team_members ORDER BY id ASC"
+  );
   return NextResponse.json({ ok: true, items });
 }
 
@@ -38,11 +37,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: "Name, role, and bio are required." }, { status: 400 });
   }
 
-  const db = getDb();
-  const result = db
-    .prepare("INSERT INTO team_members (name, role, image, bio) VALUES (?, ?, ?, ?)")
-    .run(name, role, image, bio);
-  return NextResponse.json({ ok: true, id: Number(result.lastInsertRowid) });
+  const { lastInsertId } = await executeSql(
+    "INSERT INTO team_members (name, role, image, bio) VALUES (?, ?, ?, ?)",
+    [name, role, image, bio]
+  );
+  return NextResponse.json({ ok: true, id: lastInsertId });
 }
 
 export async function PATCH(request: Request) {
@@ -70,13 +69,9 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ ok: false, error: "Name, role, and bio are required." }, { status: 400 });
   }
 
-  const db = getDb();
-  db.prepare("UPDATE team_members SET name = ?, role = ?, image = ?, bio = ? WHERE id = ?").run(
-    name,
-    role,
-    image,
-    bio,
-    body.id
+  await executeSql(
+    "UPDATE team_members SET name = ?, role = ?, image = ?, bio = ? WHERE id = ?",
+    [name, role, image, bio, body.id]
   );
   return NextResponse.json({ ok: true });
 }
@@ -92,7 +87,6 @@ export async function DELETE(request: Request) {
   const id = Number(searchParams.get("id"));
   if (!id) return NextResponse.json({ ok: false, error: "Invalid id" }, { status: 400 });
 
-  const db = getDb();
-  db.prepare("DELETE FROM team_members WHERE id = ?").run(id);
+  await executeSql("DELETE FROM team_members WHERE id = ?", [id]);
   return NextResponse.json({ ok: true });
 }

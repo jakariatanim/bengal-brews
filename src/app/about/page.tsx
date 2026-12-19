@@ -28,12 +28,12 @@ export default function AboutPage() {
                 className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
               />
             </div>
-            <div className="p-8 sm:p-10 md:col-span-8">
+            <div className="p-8 text-center sm:p-10 md:col-span-8 md:text-left">
               <h2 className="font-serif text-3xl font-bold text-[#152238] sm:text-4xl">
                 Our Story
               </h2>
               {/* TODO(client): D-10 — Replace placeholder story with owner-approved copy. */}
-              <p className="mt-4 max-w-2xl text-lg leading-relaxed text-[#4A5568] sm:text-xl">
+              <p className="mx-auto mt-4 max-w-2xl text-lg leading-relaxed text-[#4A5568] sm:text-xl md:mx-0">
                 Bengal Brews began in Uttara with a simple idea: bring together
                 thoughtfully roasted coffee and warm, homemade bakery classics in a
                 quiet neighbourhood space. Every cup is brewed to order, and every
@@ -50,12 +50,12 @@ export default function AboutPage() {
                 className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
               />
             </div>
-            <div className="p-8 sm:p-10 md:order-1 md:col-span-8">
+            <div className="p-8 text-center sm:p-10 md:order-1 md:col-span-8 md:text-left">
               <h2 className="font-serif text-3xl font-bold text-[#152238] sm:text-4xl">
                 Our Mission
               </h2>
               {/* TODO(client): D-10 — Replace placeholder mission with owner-approved copy. */}
-              <p className="mt-4 max-w-2xl text-lg leading-relaxed text-[#4A5568] sm:text-xl">
+              <p className="mx-auto mt-4 max-w-2xl text-lg leading-relaxed text-[#4A5568] sm:text-xl md:mx-0">
                 We focus on honest ingredients, consistent craft, and genuine
                 hospitality. Whether you stop by for a morning espresso or an
                 evening slice of cake, we want Bengal Brews to feel like your

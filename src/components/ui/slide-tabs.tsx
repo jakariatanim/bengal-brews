@@ -14,10 +14,7 @@ export const SlideTabs = ({ items }: { items: NavTabItem[] }) => {
   const pathname = usePathname();
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
-  const activeIndex = Math.max(
-    0,
-    items.findIndex((item) => item.href === pathname)
-  );
+  const activeIndex = items.findIndex((item) => item.href === pathname);
 
   const highlightedIndex = hoveredIndex !== null ? hoveredIndex : activeIndex;
 

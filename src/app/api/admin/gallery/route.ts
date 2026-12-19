@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getDb } from "@/lib/db";
+import { executeSql, queryAll } from "@/lib/d1Adapter";
 import { getCurrentAdminUser, hasPermission } from "@/lib/adminAuth";
 
 export async function GET() {
@@ -9,10 +9,9 @@ export async function GET() {
     return NextResponse.json({ ok: false, error: "Forbidden" }, { status: 403 });
   }
 
-  const db = getDb();
-  const items = db
-    .prepare("SELECT id, src, alt, created_at FROM gallery_items ORDER BY id ASC")
-    .all();
+  const items = await queryAll(
+    "SELECT id, src, alt, created_at FROM gallery_items ORDER BY id ASC"
+  );
   return NextResponse.json({ ok: true, items });
 }
 
@@ -31,11 +30,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: "Image URL and alt text are required." }, { status: 400 });
   }
 
-  const db = getDb();
-  const result = db
-    .prepare("INSERT INTO gallery_items (src, alt) VALUES (?, ?)")
-    .run(src, alt);
-  return NextResponse.json({ ok: true, id: Number(result.lastInsertRowid) });
+  const { lastInsertId } = await executeSql(
+    "INSERT INTO gallery_items (src, alt) VALUES (?, ?)",
+    [src, alt]
+  );
+  return NextResponse.json({ ok: true, id: lastInsertId });
 }
 
 export async function PATCH(request: Request) {
@@ -54,8 +53,11 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ ok: false, error: "Image URL and alt text are required." }, { status: 400 });
   }
 
-  const db = getDb();
-  db.prepare("UPDATE gallery_items SET src = ?, alt = ? WHERE id = ?").run(src, alt, body.id);
+  await executeSql("UPDATE gallery_items SET src = ?, alt = ? WHERE id = ?", [
+    src,
+    alt,
+    body.id,
+  ]);
   return NextResponse.json({ ok: true });
 }
 
@@ -70,7 +72,6 @@ export async function DELETE(request: Request) {
   const id = Number(searchParams.get("id"));
   if (!id) return NextResponse.json({ ok: false, error: "Invalid id" }, { status: 400 });
 
-  const db = getDb();
-  db.prepare("DELETE FROM gallery_items WHERE id = ?").run(id);
+  await executeSql("DELETE FROM gallery_items WHERE id = ?", [id]);
   return NextResponse.json({ ok: true });
 }

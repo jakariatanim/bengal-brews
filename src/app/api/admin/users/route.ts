@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
-import { getDb, hashPassword, type AdminRole } from "@/lib/db";
+import { executeSql, queryAll, queryFirst } from "@/lib/d1Adapter";
+import { hashPassword, type AdminRole } from "@/lib/types";
 import { getCurrentAdminUser, hasPermission } from "@/lib/adminAuth";
 
-const VALID_ROLES: AdminRole[] = ["owner", "admin", "super_moderator", "editor"];
+const VALID_ROLES: AdminRole[] = ["owner", "admin", "super_moderator", "editor", "viewer"];
 
 export async function GET() {
   const user = await getCurrentAdminUser();
@@ -11,12 +12,9 @@ export async function GET() {
     return NextResponse.json({ ok: false, error: "Forbidden" }, { status: 403 });
   }
 
-  const db = getDb();
-  const items = db
-    .prepare(
-      "SELECT id, name, email, role, is_active, created_at FROM admin_users ORDER BY id ASC"
-    )
-    .all();
+  const items = await queryAll(
+    "SELECT id, name, email, role, is_active, created_at FROM admin_users ORDER BY id ASC"
+  );
   return NextResponse.json({ ok: true, items });
 }
 
@@ -42,21 +40,20 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: "Invalid user details." }, { status: 400 });
   }
 
-  const db = getDb();
-  const existing = db
-    .prepare("SELECT id FROM admin_users WHERE lower(email) = ?")
-    .get(email);
+  const existing = await queryFirst(
+    "SELECT id FROM admin_users WHERE lower(email) = ?",
+    [email]
+  );
   if (existing) {
     return NextResponse.json({ ok: false, error: "Email already exists." }, { status: 409 });
   }
 
-  const result = db
-    .prepare(
-      "INSERT INTO admin_users (name, email, password_hash, role) VALUES (?, ?, ?, ?)"
-    )
-    .run(name, email, hashPassword(password), role);
+  const { lastInsertId } = await executeSql(
+    "INSERT INTO admin_users (name, email, password_hash, role) VALUES (?, ?, ?, ?)",
+    [name, email, hashPassword(password), role]
+  );
 
-  return NextResponse.json({ ok: true, id: Number(result.lastInsertRowid) });
+  return NextResponse.json({ ok: true, id: lastInsertId });
 }
 
 export async function PATCH(request: Request) {
@@ -73,9 +70,11 @@ export async function PATCH(request: Request) {
   };
   if (!body.id) return NextResponse.json({ ok: false, error: "Invalid id" }, { status: 400 });
 
-  const db = getDb();
   if (body.role && VALID_ROLES.includes(body.role)) {
-    db.prepare("UPDATE admin_users SET role = ? WHERE id = ?").run(body.role, body.id);
+    await executeSql("UPDATE admin_users SET role = ? WHERE id = ?", [
+      body.role,
+      body.id,
+    ]);
   }
   if (body.is_active === 0 || body.is_active === 1) {
     if (body.id === user.id && body.is_active === 0) {
@@ -84,10 +83,10 @@ export async function PATCH(request: Request) {
         { status: 400 }
       );
     }
-    db.prepare("UPDATE admin_users SET is_active = ? WHERE id = ?").run(
+    await executeSql("UPDATE admin_users SET is_active = ? WHERE id = ?", [
       body.is_active,
-      body.id
-    );
+      body.id,
+    ]);
   }
   return NextResponse.json({ ok: true });
 }
@@ -109,7 +108,6 @@ export async function DELETE(request: Request) {
     );
   }
 
-  const db = getDb();
-  db.prepare("DELETE FROM admin_users WHERE id = ?").run(id);
+  await executeSql("DELETE FROM admin_users WHERE id = ?", [id]);
   return NextResponse.json({ ok: true });
 }

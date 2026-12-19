@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getDb } from "@/lib/db";
+import { executeSql, queryAll } from "@/lib/d1Adapter";
 import { getCurrentAdminUser, hasPermission } from "@/lib/adminAuth";
 
 export async function GET() {
@@ -9,12 +9,9 @@ export async function GET() {
     return NextResponse.json({ ok: false, error: "Forbidden" }, { status: 403 });
   }
 
-  const db = getDb();
-  const items = db
-    .prepare(
-      "SELECT id, name, category, price, description, image, is_available, created_at FROM menu_items ORDER BY category ASC, id ASC"
-    )
-    .all();
+  const items = await queryAll(
+    "SELECT id, name, category, price, description, image, is_available, created_at FROM menu_items ORDER BY category ASC, id ASC"
+  );
   return NextResponse.json({ ok: true, items });
 }
 
@@ -42,14 +39,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: "Invalid menu item fields" }, { status: 400 });
   }
 
-  const db = getDb();
-  const result = db
-    .prepare(
-      "INSERT INTO menu_items (name, category, price, description, image) VALUES (?, ?, ?, ?, ?)"
-    )
-    .run(name, category, Math.round(price), description, image);
+  const { lastInsertId } = await executeSql(
+    "INSERT INTO menu_items (name, category, price, description, image) VALUES (?, ?, ?, ?, ?)",
+    [name, category, Math.round(price), description, image]
+  );
 
-  return NextResponse.json({ ok: true, id: Number(result.lastInsertRowid) });
+  return NextResponse.json({ ok: true, id: lastInsertId });
 }
 
 export async function PATCH(request: Request) {
@@ -81,10 +76,10 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ ok: false, error: "Invalid menu item fields" }, { status: 400 });
   }
 
-  const db = getDb();
-  db.prepare(
-    "UPDATE menu_items SET name = ?, category = ?, price = ?, description = ?, image = ?, is_available = ? WHERE id = ?"
-  ).run(name, category, Math.round(price), description, image, isAvailable, body.id);
+  await executeSql(
+    "UPDATE menu_items SET name = ?, category = ?, price = ?, description = ?, image = ?, is_available = ? WHERE id = ?",
+    [name, category, Math.round(price), description, image, isAvailable, body.id]
+  );
 
   return NextResponse.json({ ok: true });
 }
@@ -100,7 +95,6 @@ export async function DELETE(request: Request) {
   const id = Number(searchParams.get("id"));
   if (!id) return NextResponse.json({ ok: false, error: "Invalid id" }, { status: 400 });
 
-  const db = getDb();
-  db.prepare("DELETE FROM menu_items WHERE id = ?").run(id);
+  await executeSql("DELETE FROM menu_items WHERE id = ?", [id]);
   return NextResponse.json({ ok: true });
 }

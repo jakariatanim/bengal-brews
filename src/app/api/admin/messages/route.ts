@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getDb } from "@/lib/db";
+import { executeSql, queryAll } from "@/lib/d1Adapter";
 import { getCurrentAdminUser, hasPermission } from "@/lib/adminAuth";
 
 export async function GET(request: Request) {
@@ -13,9 +13,8 @@ export async function GET(request: Request) {
   const status = searchParams.get("status") ?? "all";
   const search = (searchParams.get("search") ?? "").trim().toLowerCase();
 
-  const db = getDb();
   const clauses: string[] = [];
-  const params: string[] = [];
+  const params: unknown[] = [];
 
   if (status !== "all" && ["unread", "read", "archived"].includes(status)) {
     clauses.push("status = ?");
@@ -30,13 +29,12 @@ export async function GET(request: Request) {
   }
 
   const where = clauses.length > 0 ? `WHERE ${clauses.join(" AND ")}` : "";
-  const rows = db
-    .prepare(
-      `SELECT id, name, email, subject, message, status, created_at FROM contact_messages ${where} ORDER BY id DESC`
-    )
-    .all(...params);
+  const items = await queryAll(
+    `SELECT id, name, email, subject, message, status, created_at FROM contact_messages ${where} ORDER BY id DESC`,
+    params
+  );
 
-  return NextResponse.json({ ok: true, items: rows });
+  return NextResponse.json({ ok: true, items });
 }
 
 export async function PATCH(request: Request) {
@@ -51,11 +49,10 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ ok: false, error: "Invalid payload" }, { status: 400 });
   }
 
-  const db = getDb();
-  db.prepare("UPDATE contact_messages SET status = ? WHERE id = ?").run(
+  await executeSql("UPDATE contact_messages SET status = ? WHERE id = ?", [
     body.status,
-    body.id
-  );
+    body.id,
+  ]);
   return NextResponse.json({ ok: true });
 }
 
@@ -70,7 +67,6 @@ export async function DELETE(request: Request) {
   const id = Number(searchParams.get("id"));
   if (!id) return NextResponse.json({ ok: false, error: "Invalid id" }, { status: 400 });
 
-  const db = getDb();
-  db.prepare("DELETE FROM contact_messages WHERE id = ?").run(id);
+  await executeSql("DELETE FROM contact_messages WHERE id = ?", [id]);
   return NextResponse.json({ ok: true });
 }

@@ -10,7 +10,19 @@ import {
   TEAM_MEMBERS,
 } from "@/content/siteData";
 
-export type AdminRole = "owner" | "admin" | "super_moderator" | "editor";
+export type AdminRole = "owner" | "admin" | "super_moderator" | "editor" | "viewer";
+
+export interface CustomerReviewRow {
+  id: number;
+  author_name: string;
+  author_image: string;
+  rating: number;
+  comment: string;
+  status: "pending" | "approved" | "rejected";
+  is_demo: number;
+  show_on_home: number;
+  created_at: string;
+}
 
 export interface AdminUserRow {
   id: number;
@@ -59,9 +71,12 @@ function initSchema(db: DatabaseSync) {
     CREATE TABLE IF NOT EXISTS customer_reviews (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       author_name TEXT NOT NULL,
-      rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+      author_image TEXT NOT NULL DEFAULT '',
+      rating REAL NOT NULL CHECK (rating BETWEEN 1 AND 5),
       comment TEXT NOT NULL,
       status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+      is_demo INTEGER NOT NULL DEFAULT 0,
+      show_on_home INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
@@ -109,7 +124,7 @@ function initSchema(db: DatabaseSync) {
       name TEXT NOT NULL,
       email TEXT NOT NULL UNIQUE,
       password_hash TEXT NOT NULL,
-      role TEXT NOT NULL CHECK (role IN ('owner', 'admin', 'super_moderator', 'editor')),
+      role TEXT NOT NULL CHECK (role IN ('owner', 'admin', 'super_moderator', 'editor', 'viewer')),
       is_active INTEGER NOT NULL DEFAULT 1,
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
@@ -122,7 +137,35 @@ function initSchema(db: DatabaseSync) {
       created_at TEXT NOT NULL DEFAULT (datetime('now')),
       FOREIGN KEY (user_id) REFERENCES admin_users(id) ON DELETE CASCADE
     );
+
+    CREATE TABLE IF NOT EXISTS rate_limits (
+      key TEXT PRIMARY KEY,
+      count INTEGER NOT NULL DEFAULT 1,
+      window_start INTEGER NOT NULL
+    );
   `);
+  // Ensure is_demo and author_image columns exist on older local DBs
+  const reviewCols = db
+    .prepare("PRAGMA table_info(customer_reviews)")
+    .all() as Array<{ name: string }>;
+  if (!reviewCols.some((c) => c.name === "is_demo")) {
+    db.exec(
+      "ALTER TABLE customer_reviews ADD COLUMN is_demo INTEGER NOT NULL DEFAULT 0"
+    );
+  }
+  if (!reviewCols.some((c) => c.name === "author_image")) {
+    db.exec(
+      "ALTER TABLE customer_reviews ADD COLUMN author_image TEXT NOT NULL DEFAULT ''"
+    );
+  }
+  if (!reviewCols.some((c) => c.name === "show_on_home")) {
+    db.exec(
+      "ALTER TABLE customer_reviews ADD COLUMN show_on_home INTEGER NOT NULL DEFAULT 0"
+    );
+    db.exec(
+      "UPDATE customer_reviews SET show_on_home = 1 WHERE status = 'approved'"
+    );
+  }
 }
 
 function seedInitialData(db: DatabaseSync) {
@@ -187,11 +230,14 @@ function seedInitialData(db: DatabaseSync) {
     );
   }
 
-  // 5. Admin users (owner + sample role users)
+  // 5. Admin users (single Owner account only; additional users can be created from the dashboard)
   const userCount = db
     .prepare("SELECT COUNT(*) as count FROM admin_users")
     .get() as { count: number };
   if (userCount.count === 0) {
+    const ownerEmail = (process.env.ADMIN_EMAIL ?? "owner@bengalbrews.com")
+      .trim()
+      .toLowerCase();
     const ownerPassword =
       process.env.ADMIN_PASSWORD ?? "bengalbrews-admin-local";
     const insertUser = db.prepare(
@@ -199,51 +245,92 @@ function seedInitialData(db: DatabaseSync) {
     );
     insertUser.run(
       "Bengal Brews Owner",
-      "owner@bengalbrews.com",
+      ownerEmail,
       hashPassword(ownerPassword),
       "owner"
     );
-    insertUser.run(
-      "Café Admin",
-      "admin@bengalbrews.com",
-      hashPassword("admin1234"),
-      "admin"
-    );
-    insertUser.run(
-      "Super Moderator",
-      "mod@bengalbrews.com",
-      hashPassword("mod1234"),
-      "super_moderator"
-    );
-    insertUser.run(
-      "Content Editor",
-      "editor@bengalbrews.com",
-      hashPassword("editor1234"),
-      "editor"
-    );
   }
 
-  // 6. Sample customer reviews for immediate dashboard testing
-  const reviewCount = db
-    .prepare("SELECT COUNT(*) as count FROM customer_reviews")
-    .get() as { count: number };
-  if (reviewCount.count === 0) {
-    const insertReview = db.prepare(
-      "INSERT INTO customer_reviews (author_name, rating, comment, status) VALUES (?, ?, ?, ?)"
-    );
-    insertReview.run(
-      "Nusrat Jahan",
-      5,
-      "Best cappuccino in Uttara! Cozy ambiance and super friendly baristas.",
-      "approved"
-    );
-    insertReview.run(
-      "Rafiqul Islam",
-      4,
-      "Fresh croissants and rich espresso. Would love more seating on weekends.",
-      "pending"
-    );
+  // 6. Customer reviews (3 approved with distinct ratings 5, 4.5, 4 + 150x150 avatars; 1 pending)
+  const sampleReviews: Array<{
+    author_name: string;
+    author_image: string;
+    rating: number;
+    comment: string;
+    status: "approved" | "pending";
+  }> = [
+    {
+      author_name: "Nusrat Jahan",
+      author_image: "/images/reviews/nusrat-jahan.jpg",
+      rating: 5,
+      comment:
+        "Best cappuccino in Uttara! Cozy ambiance and super friendly baristas.",
+      status: "approved",
+    },
+    {
+      author_name: "Tanvir Mahmud",
+      author_image: "/images/reviews/tanvir-mahmud.jpg",
+      rating: 4.5,
+      comment:
+        "Their butter croissant paired with an iced latte is my weekend favourite. Quiet spot to relax or work.",
+      status: "approved",
+    },
+    {
+      author_name: "Farhana Akter",
+      author_image: "/images/reviews/farhana-akter.jpg",
+      rating: 4,
+      comment:
+        "Warm atmosphere, freshly baked pastries every morning, and consistent espresso quality every single visit.",
+      status: "approved",
+    },
+    {
+      author_name: "Rafiqul Islam",
+      author_image: "",
+      rating: 4,
+      comment:
+        "Fresh croissants and rich espresso. Would love more seating on weekends.",
+      status: "pending",
+    },
+  ];
+
+  const findReview = db.prepare(
+    "SELECT id FROM customer_reviews WHERE author_name = ? LIMIT 1"
+  );
+  const insertReview = db.prepare(
+    "INSERT INTO customer_reviews (author_name, author_image, rating, comment, status, is_demo) VALUES (?, ?, ?, ?, ?, 0)"
+  );
+  const updateSeededReview = db.prepare(
+    "UPDATE customer_reviews SET author_image = ?, rating = ?, is_demo = 0 WHERE id = ?"
+  );
+
+  for (const r of sampleReviews) {
+    const existing = findReview.get(r.author_name) as { id: number } | undefined;
+    if (!existing) {
+      insertReview.run(r.author_name, r.author_image, r.rating, r.comment, r.status);
+    } else {
+      updateSeededReview.run(r.author_image, r.rating, existing.id);
+    }
   }
+}
+
+export function getApprovedReviews(): CustomerReviewRow[] {
+  const db = getDb();
+  const rows = db
+    .prepare(
+      "SELECT id, author_name, author_image, rating, comment, status, is_demo, show_on_home, created_at FROM customer_reviews WHERE status = 'approved' ORDER BY rating DESC, id ASC"
+    )
+    .all() as unknown as CustomerReviewRow[];
+  return rows.map((row) => ({ ...row }));
+}
+
+export function getHomeReviews(): CustomerReviewRow[] {
+  const db = getDb();
+  const rows = db
+    .prepare(
+      "SELECT id, author_name, author_image, rating, comment, status, is_demo, show_on_home, created_at FROM customer_reviews WHERE status = 'approved' AND show_on_home = 1 ORDER BY rating DESC, id ASC"
+    )
+    .all() as unknown as CustomerReviewRow[];
+  return rows.map((row) => ({ ...row }));
 }
 
 export function getDb(): DatabaseSync {

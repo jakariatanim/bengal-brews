@@ -34,8 +34,8 @@ export default function PageHero({
         </div>
       </div>
 
-      {/* Bottom warm accent hairline */}
-      <div className="h-1 w-full bg-gradient-to-r from-[#152238] via-[#FFFFFF] to-[#152238]/40" />
+      {/* Clean bottom edge */}
+      <div className="h-px w-full bg-white/10" />
     </section>
   );
 }

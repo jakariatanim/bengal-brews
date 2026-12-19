@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { getDb, verifyPassword, type AdminRole } from "@/lib/db";
+import { queryFirst } from "@/lib/d1Adapter";
+import { verifyPassword, type AdminRole } from "@/lib/types";
 import { ADMIN_COOKIE_NAME, createAdminSession } from "@/lib/adminAuth";
 
 interface LoginPayload {
@@ -29,32 +30,31 @@ export async function POST(request: Request) {
       );
     }
 
-    const db = getDb();
-    let user: UserLoginRow | undefined;
+    let user: UserLoginRow | null = null;
 
     if (email) {
-      user = db
-        .prepare(
-          "SELECT id, name, email, password_hash, role, is_active FROM admin_users WHERE lower(email) = ? LIMIT 1"
-        )
-        .get(email) as UserLoginRow | undefined;
+      user = await queryFirst<UserLoginRow>(
+        "SELECT id, name, email, password_hash, role, is_active FROM admin_users WHERE lower(email) = ? LIMIT 1",
+        [email]
+      );
     } else {
-      // Backward-compatible password-only login for Owner
-      user = db
-        .prepare(
-          "SELECT id, name, email, password_hash, role, is_active FROM admin_users WHERE role = 'owner' ORDER BY id ASC LIMIT 1"
-        )
-        .get() as UserLoginRow | undefined;
+      user = await queryFirst<UserLoginRow>(
+        "SELECT id, name, email, password_hash, role, is_active FROM admin_users WHERE role = 'owner' ORDER BY id ASC LIMIT 1"
+      );
     }
 
-    if (!user || user.is_active !== 1 || !verifyPassword(password, user.password_hash)) {
+    if (
+      !user ||
+      user.is_active !== 1 ||
+      !verifyPassword(password, user.password_hash)
+    ) {
       return NextResponse.json(
         { ok: false, error: "Invalid email or password." },
         { status: 401 }
       );
     }
 
-    const { rawToken } = createAdminSession(user.id);
+    const { rawToken } = await createAdminSession(user.id);
     const response = NextResponse.json({
       ok: true,
       user: {
@@ -66,12 +66,14 @@ export async function POST(request: Request) {
     });
     response.cookies.set(ADMIN_COOKIE_NAME, rawToken, {
       httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
       path: "/",
       maxAge: 60 * 60 * 8,
     });
     return response;
-  } catch {
+  } catch (err) {
+    console.error("[POST /api/admin/login] Error:", err);
     return NextResponse.json(
       { ok: false, error: "Invalid request." },
       { status: 400 }

@@ -57,8 +57,8 @@ export default function GalleryGrid({ images }: { images: GalleryImageItem[] }) 
                 alt={img.alt}
                 className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
               />
-              <div className="absolute inset-0 flex items-end bg-gradient-to-t from-[#152238]/85 via-transparent to-transparent p-6 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
-                <p className="font-serif text-lg font-semibold text-white">
+              <div className="hidden items-end bg-gradient-to-t from-[#152238]/80 via-[#152238]/30 to-transparent px-5 pt-8 pb-4 opacity-0 transition-opacity duration-300 md:absolute md:inset-x-0 md:bottom-0 md:flex md:group-hover:opacity-100">
+                <p className="line-clamp-2 font-sans text-sm font-medium tracking-wide text-white/95">
                   {img.alt}
                 </p>
               </div>
@@ -84,7 +84,7 @@ export default function GalleryGrid({ images }: { images: GalleryImageItem[] }) 
               type="button"
               onClick={closeModal}
               aria-label="Close lightbox"
-              className="absolute top-3 right-3 z-10 inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#152238]/80 text-white transition-colors hover:bg-[#152238] focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              className="absolute top-3 right-3 z-10 inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/30 bg-[#152238]/95 text-white shadow-md transition-colors hover:bg-white hover:text-[#152238] focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
               <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -99,7 +99,7 @@ export default function GalleryGrid({ images }: { images: GalleryImageItem[] }) 
               />
             </div>
 
-            <div className="flex items-center justify-between gap-4 border-t border-white/10 px-5 py-3.5 text-white">
+            <div className="flex flex-col gap-3 border-t border-white/10 px-5 py-3.5 text-white sm:flex-row sm:items-center sm:justify-between">
               <p className="text-sm text-white/90">{selectedImage.alt}</p>
               <div className="flex shrink-0 items-center gap-2">
                 <button

@@ -11,8 +11,10 @@ out/
 .env*.local
 .dev.vars
 
-# Wrangler / Local D1
+# Wrangler / Local D1 & SQLite
 .wrangler/
+data/
+tsconfig.tsbuildinfo
 
 # OS & Logs
 .DS_Store

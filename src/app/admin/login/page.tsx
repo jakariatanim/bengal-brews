@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 
 export default function AdminLoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState("owner@bengalbrews.com");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -103,27 +103,29 @@ export default function AdminLoginPage() {
           </button>
         </form>
 
-        <div className="mt-6 rounded-lg bg-[#ECF0F1] p-3.5 text-xs text-[#4A5568]">
-          <p className="font-semibold text-[#152238]">Local Role Accounts:</p>
-          <ul className="mt-1.5 space-y-1">
-            <li>
-              <span className="font-medium text-[#152238]">Owner:</span>{" "}
-              owner@bengalbrews.com / bengalbrews-admin-local
-            </li>
-            <li>
-              <span className="font-medium text-[#152238]">Admin:</span>{" "}
-              admin@bengalbrews.com / admin1234
-            </li>
-            <li>
-              <span className="font-medium text-[#152238]">Super Mod:</span>{" "}
-              mod@bengalbrews.com / mod1234
-            </li>
-            <li>
-              <span className="font-medium text-[#152238]">Editor:</span>{" "}
-              editor@bengalbrews.com / editor1234
-            </li>
-          </ul>
-        </div>
+        {process.env.NODE_ENV === "development" && (
+          <div className="mt-6 rounded-lg bg-[#ECF0F1] p-3.5 text-xs text-[#4A5568]">
+            <p className="font-semibold text-[#152238]">Local Role Accounts:</p>
+            <ul className="mt-1.5 space-y-1">
+              <li>
+                <span className="font-medium text-[#152238]">Owner:</span>{" "}
+                owner@bengalbrews.com / bengalbrews-admin-local
+              </li>
+              <li>
+                <span className="font-medium text-[#152238]">Admin:</span>{" "}
+                admin@bengalbrews.com / admin1234
+              </li>
+              <li>
+                <span className="font-medium text-[#152238]">Super Mod:</span>{" "}
+                mod@bengalbrews.com / mod1234
+              </li>
+              <li>
+                <span className="font-medium text-[#152238]">Editor:</span>{" "}
+                editor@bengalbrews.com / editor1234
+              </li>
+            </ul>
+          </div>
+        )}
       </div>
     </main>
   );

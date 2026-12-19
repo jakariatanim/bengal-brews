@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getDb } from "@/lib/db";
+import { executeSql, queryFirst } from "@/lib/d1Adapter";
 import { getCurrentAdminUser, hasPermission } from "@/lib/adminAuth";
 
 export async function GET() {
@@ -9,12 +9,9 @@ export async function GET() {
     return NextResponse.json({ ok: false, error: "Forbidden" }, { status: 403 });
   }
 
-  const db = getDb();
-  const settings = db
-    .prepare(
-      "SELECT id, name, tagline, address, phone, email, hours, maps_url, updated_at FROM business_settings WHERE id = 1"
-    )
-    .get();
+  const settings = await queryFirst(
+    "SELECT id, name, tagline, address, phone, email, hours, maps_url, updated_at FROM business_settings WHERE id = 1"
+  );
   return NextResponse.json({ ok: true, settings });
 }
 
@@ -47,12 +44,12 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ ok: false, error: "All required fields must be filled." }, { status: 400 });
   }
 
-  const db = getDb();
-  db.prepare(
+  await executeSql(
     `UPDATE business_settings
      SET name = ?, tagline = ?, address = ?, phone = ?, email = ?, hours = ?, maps_url = ?, updated_at = datetime('now')
-     WHERE id = 1`
-  ).run(name, tagline, address, phone, email, hours, mapsUrl);
+     WHERE id = 1`,
+    [name, tagline, address, phone, email, hours, mapsUrl]
+  );
 
   return NextResponse.json({ ok: true });
 }

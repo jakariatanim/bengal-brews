@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import AdminLogoutButton from "@/components/admin/AdminLogoutButton";
-import type { AdminRole, AdminUserRow } from "@/lib/db";
+import type { AdminRole, AdminUserRow } from "@/lib/types";
 
 type TabKey =
   | "overview"
@@ -34,9 +34,11 @@ interface ContactMessage {
 interface CustomerReview {
   id: number;
   author_name: string;
+  author_image?: string;
   rating: number;
   comment: string;
   status: "pending" | "approved" | "rejected";
+  show_on_home: number;
   created_at: string;
 }
 
@@ -79,6 +81,7 @@ const ROLE_LABELS: Record<AdminRole, string> = {
   admin: "Admin",
   super_moderator: "Super Moderator",
   editor: "Editor",
+  viewer: "Viewer",
 };
 
 const ROLE_PERMISSIONS_DESC: { role: string; access: string }[] = [
@@ -97,6 +100,10 @@ const ROLE_PERMISSIONS_DESC: { role: string; access: string }[] = [
   {
     role: "Editor",
     access: "Menu & Prices, Team & Gallery content only",
+  },
+  {
+    role: "Viewer",
+    access: "Read-only dashboard overview",
   },
 ];
 
@@ -133,7 +140,7 @@ export default function AdminDashboardClient({
 
   // Reviews state
   const [reviews, setReviews] = useState<CustomerReview[]>([]);
-  const [reviewStatus, setReviewStatus] = useState<"pending" | "approved" | "rejected">("pending");
+  const [reviewStatus, setReviewStatus] = useState<"all" | "pending" | "approved" | "rejected">("all");
 
   // Menu state
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
@@ -270,7 +277,7 @@ export default function AdminDashboardClient({
     { key: "reviews", label: "Customer Reviews" },
     { key: "menu", label: "Menu & Prices" },
     { key: "team_gallery", label: "Team & Gallery" },
-    { key: "users", label: "Users & Roles" },
+    { key: "users", label: "Create User" },
     { key: "settings", label: "Business Settings" },
   ];
   const navItems = allNavItems.filter((item) =>
@@ -306,9 +313,9 @@ export default function AdminDashboardClient({
       )}
 
       <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-4 py-8 sm:px-6 lg:grid-cols-12">
-        {/* Sidebar */}
-        <aside className="lg:col-span-3">
-          <nav className="space-y-1 rounded-xl bg-white p-3 shadow-sm">
+        {/* Sidebar (horizontal scrollable tabs on mobile, vertical sidebar on desktop) */}
+        <aside className="min-w-0 lg:col-span-3">
+          <nav className="flex gap-1.5 overflow-x-auto rounded-xl bg-white p-2 shadow-sm lg:block lg:space-y-1 lg:p-3">
             {navItems.map((item) => {
               const active = activeTab === item.key;
               return (
@@ -316,7 +323,7 @@ export default function AdminDashboardClient({
                   key={item.key}
                   type="button"
                   onClick={() => setActiveTab(item.key)}
-                  className={`flex w-full items-center justify-between rounded-lg px-3.5 py-2.5 text-left text-sm font-medium transition-colors ${
+                  className={`flex shrink-0 items-center justify-between gap-2 rounded-lg px-3.5 py-2.5 text-left text-sm font-medium whitespace-nowrap transition-colors lg:w-full ${
                     active
                       ? "bg-[#152238] text-white"
                       : "text-[#152238] hover:bg-[#ECF0F1]"
@@ -331,7 +338,7 @@ export default function AdminDashboardClient({
         </aside>
 
         {/* Main Content */}
-        <main className="lg:col-span-9">
+        <main className="min-w-0 lg:col-span-9">
           {/* OVERVIEW */}
           {activeTab === "overview" && (
             <div className="space-y-6">
@@ -518,11 +525,16 @@ export default function AdminDashboardClient({
           {activeTab === "reviews" && (
             <section className="rounded-xl bg-white p-6 shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-4">
-                <h2 className="font-serif text-xl font-semibold text-[#152238]">
-                  Customer Reviews
-                </h2>
-                <div className="flex gap-2">
-                  {(["pending", "approved", "rejected"] as const).map((status) => (
+                <div>
+                  <h2 className="font-serif text-xl font-semibold text-[#152238]">
+                    Customer Reviews
+                  </h2>
+                  <p className="mt-0.5 text-xs text-[#4A5568]">
+                    Toggle which approved reviews appear on the Home page (/). All approved reviews appear on /reviews.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {(["all", "pending", "approved", "rejected"] as const).map((status) => (
                     <button
                       key={status}
                       type="button"
@@ -530,7 +542,7 @@ export default function AdminDashboardClient({
                       className={`rounded-lg px-3 py-1.5 text-xs font-semibold capitalize ${
                         reviewStatus === status
                           ? "bg-[#152238] text-white"
-                          : "bg-[#ECF0F1] text-[#152238]"
+                          : "bg-[#ECF0F1] text-[#152238] hover:bg-[#dce2e5]"
                       }`}
                     >
                       {status}
@@ -542,23 +554,84 @@ export default function AdminDashboardClient({
               <div className="mt-5 space-y-3">
                 {reviews.length === 0 ? (
                   <p className="text-sm text-[#4A5568]">
-                    No {reviewStatus} reviews.
+                    No {reviewStatus === "all" ? "" : `${reviewStatus} `}reviews.
                   </p>
                 ) : (
                   reviews.map((r) => (
-                    <div key={r.id} className="rounded-lg border border-gray-200 p-4">
-                      <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div
+                      key={r.id}
+                      className="rounded-xl border border-gray-200 bg-white p-4 transition-colors hover:border-[#C07A48]/40"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-3">
                         <div>
-                          <p className="font-semibold text-[#152238]">
-                            {r.author_name}{" "}
-                            <span className="ml-2 text-xs text-[#C07A48]">
-                              {"★".repeat(r.rating)}
-                              {"☆".repeat(5 - r.rating)}
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="font-semibold text-[#152238]">
+                              {r.author_name}
+                            </p>
+                            <span className="text-xs text-[#C07A48]">
+                              {"★".repeat(Math.floor(Number(r.rating)))}
+                              {Number(r.rating) % 1 !== 0 ? "½" : ""}
+                              <span className="ml-1 font-medium text-[#152238]">
+                                ({Number(r.rating).toFixed(1)})
+                              </span>
                             </span>
-                          </p>
-                          <p className="text-xs text-[#4A5568]">{r.created_at}</p>
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${
+                                r.status === "approved"
+                                  ? "bg-emerald-50 text-emerald-700"
+                                  : r.status === "rejected"
+                                  ? "bg-red-50 text-red-700"
+                                  : "bg-amber-50 text-amber-700"
+                              }`}
+                            >
+                              {r.status}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 text-xs text-[#4A5568]">{r.created_at}</p>
                         </div>
-                        <div className="flex gap-2">
+
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          {r.status === "approved" && (
+                            <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-gray-200 bg-[#F8FAFB] px-2.5 py-1 text-xs font-medium text-[#152238]">
+                              <span>Home</span>
+                              <button
+                                type="button"
+                                role="switch"
+                                aria-checked={r.show_on_home === 1}
+                                aria-label={`Show ${r.author_name}'s review on Home page`}
+                                onClick={async () => {
+                                  const next = r.show_on_home === 1 ? 0 : 1;
+                                  await fetch("/api/admin/reviews", {
+                                    method: "PATCH",
+                                    headers: { "Content-Type": "application/json" },
+                                    body: JSON.stringify({
+                                      id: r.id,
+                                      show_on_home: next,
+                                    }),
+                                  });
+                                  void loadReviews();
+                                  showToast(
+                                    next === 1
+                                      ? "Added to Home page."
+                                      : "Removed from Home page (kept on /reviews)."
+                                  );
+                                }}
+                                className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+                                  r.show_on_home === 1
+                                    ? "bg-[#C07A48]"
+                                    : "bg-gray-300"
+                                }`}
+                              >
+                                <span
+                                  className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${
+                                    r.show_on_home === 1
+                                      ? "translate-x-4.5"
+                                      : "translate-x-0.5"
+                                  }`}
+                                />
+                              </button>
+                            </label>
+                          )}
                           {r.status !== "approved" && (
                             <button
                               type="button"
@@ -1029,7 +1102,7 @@ export default function AdminDashboardClient({
             <div className="space-y-6">
               <section className="rounded-xl bg-white p-6 shadow-sm">
                 <h2 className="font-serif text-xl font-semibold text-[#152238]">
-                  Add Staff User
+                  Add New User
                 </h2>
                 <form
                   onSubmit={async (e) => {
@@ -1099,6 +1172,7 @@ export default function AdminDashboardClient({
                     <option value="admin">Admin</option>
                     <option value="super_moderator">Super Moderator</option>
                     <option value="editor">Editor</option>
+                    <option value="viewer">Viewer</option>
                   </select>
                   <button
                     type="submit"
@@ -1111,7 +1185,7 @@ export default function AdminDashboardClient({
 
               <section className="rounded-xl bg-white p-6 shadow-sm">
                 <h3 className="font-serif text-lg font-semibold text-[#152238]">
-                  Staff Accounts ({users.length})
+                  Accounts ({users.length})
                 </h3>
                 <div className="mt-4 divide-y divide-gray-100">
                   {users.map((u) => (
@@ -1150,6 +1224,7 @@ export default function AdminDashboardClient({
                           <option value="admin">Admin</option>
                           <option value="super_moderator">Super Moderator</option>
                           <option value="editor">Editor</option>
+                          <option value="viewer">Viewer</option>
                         </select>
                         {u.id !== currentUser.id && (
                           <button

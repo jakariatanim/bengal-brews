@@ -7,6 +7,7 @@ export default function ContactForm() {
   const [email, setEmail] = useState("");
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
+  const [website, setWebsite] = useState(""); // honeypot
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
   const [feedback, setFeedback] = useState("");
 
@@ -19,7 +20,7 @@ export default function ContactForm() {
       const res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, subject, message }),
+        body: JSON.stringify({ name, email, subject, message, website }),
       });
 
       const data = (await res.json()) as { ok?: boolean; message?: string; error?: string };
@@ -45,7 +46,20 @@ export default function ContactForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+    <form onSubmit={handleSubmit} className="space-y-3.5 sm:space-y-4" noValidate>
+      {/* Honeypot field for bots */}
+      <div className="sr-only" aria-hidden="true">
+        <label htmlFor="contact-website">Website</label>
+        <input
+          id="contact-website"
+          type="text"
+          name="website"
+          tabIndex={-1}
+          autoComplete="off"
+          value={website}
+          onChange={(e) => setWebsite(e.target.value)}
+        />
+      </div>
       <div>
         <label htmlFor="contact-name" className="block text-sm font-medium text-[#152238]">
           Name
@@ -97,11 +111,11 @@ export default function ContactForm() {
         </label>
         <textarea
           id="contact-message"
-          rows={6}
+          rows={4}
           required
           value={message}
           onChange={(e) => setMessage(e.target.value)}
-          className="mt-1 w-full rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm text-[#152238] focus:border-[#152238] focus:outline-none focus:ring-1 focus:ring-[#152238]"
+          className="mt-1 w-full rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm text-[#152238] focus:border-[#152238] focus:outline-none focus:ring-1 focus:ring-[#152238] sm:min-h-[140px]"
           placeholder="Write your message here..."
         />
       </div>
