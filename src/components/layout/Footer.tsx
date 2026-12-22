@@ -7,6 +7,8 @@ export default function Footer() {
           <img
             src="/images/logos/bengal-brews-white-transparent.svg"
             alt="Bengal Brews"
+            loading="lazy"
+            decoding="async"
             className="h-11 w-auto"
           />
           <div className="hidden h-8 w-px bg-white/20 sm:block" />

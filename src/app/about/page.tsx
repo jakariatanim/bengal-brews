@@ -25,6 +25,8 @@ export default function AboutPage() {
               <img
                 src="/images/gallery/coffee-shop.jpg"
                 alt="Bengal Brews coffee shop in Uttara"
+                loading="lazy"
+                decoding="async"
                 className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
               />
             </div>
@@ -47,6 +49,8 @@ export default function AboutPage() {
               <img
                 src="/images/gallery/coffee-beans.jpeg"
                 alt="Freshly roasted coffee beans at Bengal Brews"
+                loading="lazy"
+                decoding="async"
                 className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
               />
             </div>
@@ -87,6 +91,8 @@ export default function AboutPage() {
                   <img
                     src={member.image}
                     alt={`${member.name} — ${member.role}`}
+                    loading="lazy"
+                    decoding="async"
                     className="h-28 w-28 rounded-full border-4 border-white object-cover object-top shadow-md transition-transform duration-300 group-hover:scale-105"
                   />
                 </div>

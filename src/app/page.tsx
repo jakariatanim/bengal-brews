@@ -125,6 +125,9 @@ export default async function HomePage() {
               <img
                 src="/images/gallery/hero.jpeg"
                 alt="Warmly lit coffee bar and espresso counter at Bengal Brews in Uttara, Dhaka"
+                loading="eager"
+                fetchPriority="high"
+                decoding="async"
                 className="h-full w-full object-cover object-center transition-transform duration-500 hover:scale-105"
               />
             </div>
@@ -164,6 +167,8 @@ export default async function HomePage() {
                   <img
                     src={images[idx]}
                     alt={feature.title}
+                    loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
                 </div>

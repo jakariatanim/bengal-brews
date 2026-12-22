@@ -39,6 +39,8 @@ export default function ContactPage() {
               <img
                 src="/images/gallery/visit-cafe.jpeg"
                 alt="Bengal Brews storefront in Uttara, Dhaka"
+                loading="lazy"
+                decoding="async"
                 className="h-full w-full object-cover"
               />
             </div>

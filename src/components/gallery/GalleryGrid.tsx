@@ -55,6 +55,8 @@ export default function GalleryGrid({ images }: { images: GalleryImageItem[] }) 
               <img
                 src={img.src}
                 alt={img.alt}
+                loading="lazy"
+                decoding="async"
                 className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
               />
               <div className="hidden items-end bg-gradient-to-t from-[#152238]/80 via-[#152238]/30 to-transparent px-5 pt-8 pb-4 opacity-0 transition-opacity duration-300 md:absolute md:inset-x-0 md:bottom-0 md:flex md:group-hover:opacity-100">

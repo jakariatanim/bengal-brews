@@ -31,6 +31,8 @@ export function ReviewAvatar({
     <img
       src={src}
       alt={name}
+      loading="lazy"
+      decoding="async"
       onError={() => setFailed(true)}
       className={`shrink-0 rounded-full border border-[#152238]/15 object-cover object-top ${sizeClass}`}
     />
