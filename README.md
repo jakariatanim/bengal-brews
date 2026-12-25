@@ -1,18 +1,34 @@
-# Bengal Brews
+# Bengal Brews — Freshly Brewed. Warmly Served.
 
-Modern full-stack web application built with **Next.js**, **TypeScript**, and **Cloudflare Workers**.
+Specialty coffee shop and homemade bakery website in **Uttara, Dhaka, Bangladesh**.
+
+**Live Demo:** [bengalbrews.jakariacd.workers.dev](https://bengalbrews.jakariacd.workers.dev/)
 
 ## Tech Stack
-- **Framework:** Next.js (App Router) & TypeScript
-- **Styling:** Tailwind CSS (PostCSS)
-- **Deployment:** Cloudflare Workers via OpenNext (wrangler.jsonc)
-- **Database:** SQL migrations (migrations/)
+- **Framework:** Next.js 16 (App Router) · React 19 · TypeScript
+- **Styling & Motion:** Tailwind CSS 4 · Framer Motion
+- **Database:** Drizzle ORM (migrations/)
+- **Deployment:** Cloudflare Workers via @opennextjs/cloudflare & Wrangler
 
-## Getting Started
+## Project Structure
+`	ext
+├── src/                # Application source code
+├── public/             # Static assets
+├── migrations/         # Database migrations
+├── design/             # Design references
+├── next.config.ts      # Next.js configuration
+├── open-next.config.ts # OpenNext Cloudflare adapter config
+└── wrangler.jsonc      # Cloudflare Workers config
+`
+
+## Scripts
 `ash
 npm install
 cp .env.example .env
-npm run dev
+npm run dev        # Start local dev server
+npm run typecheck  # Run TypeScript check
+npm run lint       # Run ESLint
+npm run build      # Production build
 `
 
 ## Author
